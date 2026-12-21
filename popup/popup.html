@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>X-tention</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <main class="panel">
+      <header class="header">
+        <div class="brand">
+          <svg class="brand-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M8.75 21V3h2v18h-2zM18 21V8.5h2V21h-2zM4 21l.004-10h2L6 21H4zm9.248 0v-7h2v7h-2z" />
+          </svg>
+          <div>
+            <h1>X-tention</h1>
+            <p class="subtitle">Compteur de vues dans le flux</p>
+          </div>
+        </div>
+        <span id="status-badge" class="badge badge-on">Actif</span>
+      </header>
+
+      <section class="controls">
+        <label class="toggle-row" for="toggle-enabled">
+          <span class="toggle-text">
+            <strong>Afficher les vues</strong>
+            <small>Conserve le bouton Grok intact</small>
+          </span>
+          <input id="toggle-enabled" type="checkbox" checked />
+          <span class="switch" aria-hidden="true"></span>
+        </label>
+
+        <label class="toggle-row" for="toggle-exact">
+          <span class="toggle-text">
+            <strong>Nombre exact</strong>
+            <small>Ex. 12 450 au lieu de 12,5 k</small>
+          </span>
+          <input id="toggle-exact" type="checkbox" />
+          <span class="switch" aria-hidden="true"></span>
+        </label>
+      </section>
+
+      <section class="stats" id="stats-box">
+        <div class="stat">
+          <span class="stat-value" id="stat-visible">—</span>
+          <span class="stat-label">Posts affichés</span>
+        </div>
+        <div class="stat">
+          <span class="stat-value" id="stat-cached">—</span>
+          <span class="stat-label">Vues en cache</span>
+        </div>
+      </section>
+
+      <footer class="footer" id="footer-note">
+        Ouvrez <strong>x.com</strong> pour voir les statistiques en direct.
+      </footer>
+    </main>
+
+    <script src="popup.js"></script>
+  </body>
+</html>
