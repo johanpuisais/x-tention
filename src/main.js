@@ -19,7 +19,6 @@
 
   let scanScheduled = false;
   let lastUrl = location.href;
-  let cachedCurrentUser = null;
   let cachedTypography = null;
 
   // ---------------------------------------------------------------------------
@@ -372,75 +371,26 @@
     return el && el.parentElement === parent ? el : null;
   }
 
-  function getCurrentUsername() {
-    const profileLink = document.querySelector('a[data-testid="AppTabBar_Profile_Link"]');
-    if (profileLink) {
-      const href = profileLink.getAttribute('href') || '';
-      const match = href.match(/^\/([^/?#]+)/);
-      if (match && match[1]) {
-        cachedCurrentUser = match[1].toLowerCase();
-        return cachedCurrentUser;
-      }
-    }
-
-    const switcher = document.querySelector('[data-testid="SideNav_AccountSwitcher_Button"]');
-    if (switcher) {
-      const text = switcher.textContent || '';
-      const handleMatch = text.match(/@([A-Za-z0-9_]{1,15})/);
-      if (handleMatch && handleMatch[1]) {
-        cachedCurrentUser = handleMatch[1].toLowerCase();
-        return cachedCurrentUser;
-      }
-    }
-
-    return cachedCurrentUser;
-  }
-
-  function isOwnPost(userHandle) {
-    if (!userHandle) return false;
-    const current = getCurrentUsername();
-    return Boolean(current && current === userHandle.toLowerCase());
-  }
-
   function createViewSlot(info, count) {
     const slot = document.createElement('div');
     slot.className = 'xt-views-slot';
 
-    const link = document.createElement('a');
-    link.className = 'xt-views-link';
-    link.setAttribute('role', 'link');
-    link.addEventListener('click', (e) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'xt-views-link';
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
       e.stopPropagation();
 
-      // Allow Ctrl/Cmd/Shift/middle-click to open the href natively in a new tab
-      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
-        return;
-      }
-
-      const tweetUser = slot.dataset.user || '';
-      const statusPath = slot.dataset.statusPath || '';
-
-      // Own post: open native /analytics page
-      if (isOwnPost(tweetUser)) {
-        return;
-      }
-
-      // Other users' posts: smooth SPA navigation to the post detail via X's native link
-      e.preventDefault();
+      // Always open the post via X's native React Router <time> link
+      // (never triggers a full page reload or redirect to the top of /home)
       const article = slot.closest('article[data-testid="tweet"]');
-      if (article && statusPath) {
-        const nativeLink =
-          article.querySelector(`a[href="${statusPath}"]`) ||
-          Array.from(article.querySelectorAll('a[href*="/status/"]')).find((a) =>
-            Boolean(a.querySelector('time'))
-          );
-        if (nativeLink) {
-          nativeLink.click();
-          return;
-        }
-      }
-      if (statusPath) {
-        window.location.assign(statusPath);
+      if (!article) return;
+
+      const timeEl = article.querySelector('a[href*="/status/"] time');
+      const nativeLink = timeEl ? timeEl.closest('a[href*="/status/"]') : null;
+      if (nativeLink) {
+        nativeLink.click();
       }
     });
 
@@ -468,9 +418,9 @@
     const countSpan = document.createElement('span');
     countSpan.className = 'xt-views-count';
 
-    link.appendChild(iconWrap);
-    link.appendChild(countSpan);
-    slot.appendChild(link);
+    btn.appendChild(iconWrap);
+    btn.appendChild(countSpan);
+    slot.appendChild(btn);
 
     updateViewSlot(slot, info, count);
     return slot;
@@ -478,12 +428,10 @@
 
   function updateViewSlot(slot, info, count) {
     const exactFlag = settings.exactFormat ? '1' : '0';
-    const ownFlag = isOwnPost(info.user) ? '1' : '0';
     if (
       slot.dataset.tweetId === info.tweetId &&
       slot.dataset.count === String(count) &&
-      slot.dataset.exact === exactFlag &&
-      slot.dataset.own === ownFlag
+      slot.dataset.exact === exactFlag
     ) {
       return;
     }
@@ -492,19 +440,15 @@
     const fullLabel = formatLabel(count);
 
     slot.dataset.tweetId = info.tweetId;
-    slot.dataset.user = info.user;
-    slot.dataset.statusPath = info.statusPath;
     slot.dataset.count = String(count);
     slot.dataset.exact = exactFlag;
-    slot.dataset.own = ownFlag;
 
-    const link = slot.querySelector('.xt-views-link');
+    const btn = slot.querySelector('.xt-views-link');
     const countSpan = slot.querySelector('.xt-views-count');
 
-    if (link) {
-      link.href = ownFlag === '1' ? `${info.statusPath}/analytics` : info.statusPath;
-      link.title = fullLabel;
-      link.setAttribute('aria-label', fullLabel);
+    if (btn) {
+      btn.title = fullLabel;
+      btn.setAttribute('aria-label', fullLabel);
     }
     if (countSpan) {
       countSpan.textContent = displayText;
