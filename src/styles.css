@@ -16,10 +16,21 @@
   max-width: 100%;
   text-decoration: none !important;
   color: var(--xt-muted-color, rgb(113, 118, 123));
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 400;
-  line-height: 16px;
+  font-family: var(
+    --xt-font-family,
+    TwitterChirp,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    Roboto,
+    Helvetica,
+    Arial,
+    sans-serif
+  );
+  font-size: var(--xt-font-size, 13px);
+  font-weight: var(--xt-font-weight, 400);
+  line-height: var(--xt-line-height, 16px);
+  letter-spacing: var(--xt-letter-spacing, normal);
   cursor: pointer;
   outline: none;
   user-select: none;
@@ -69,7 +80,6 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  font-variant-numeric: tabular-nums;
 }
 
 html.xt-disabled .xt-views-slot {

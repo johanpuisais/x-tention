@@ -19,6 +19,8 @@
 
   let scanScheduled = false;
   let lastUrl = location.href;
+  let cachedCurrentUser = null;
+  let cachedTypography = null;
 
   // ---------------------------------------------------------------------------
   // Cache & Formatting
@@ -370,6 +372,36 @@
     return el && el.parentElement === parent ? el : null;
   }
 
+  function getCurrentUsername() {
+    const profileLink = document.querySelector('a[data-testid="AppTabBar_Profile_Link"]');
+    if (profileLink) {
+      const href = profileLink.getAttribute('href') || '';
+      const match = href.match(/^\/([^/?#]+)/);
+      if (match && match[1]) {
+        cachedCurrentUser = match[1].toLowerCase();
+        return cachedCurrentUser;
+      }
+    }
+
+    const switcher = document.querySelector('[data-testid="SideNav_AccountSwitcher_Button"]');
+    if (switcher) {
+      const text = switcher.textContent || '';
+      const handleMatch = text.match(/@([A-Za-z0-9_]{1,15})/);
+      if (handleMatch && handleMatch[1]) {
+        cachedCurrentUser = handleMatch[1].toLowerCase();
+        return cachedCurrentUser;
+      }
+    }
+
+    return cachedCurrentUser;
+  }
+
+  function isOwnPost(userHandle) {
+    if (!userHandle) return false;
+    const current = getCurrentUsername();
+    return Boolean(current && current === userHandle.toLowerCase());
+  }
+
   function createViewSlot(info, count) {
     const slot = document.createElement('div');
     slot.className = 'xt-views-slot';
@@ -379,6 +411,37 @@
     link.setAttribute('role', 'link');
     link.addEventListener('click', (e) => {
       e.stopPropagation();
+
+      // Allow Ctrl/Cmd/Shift/middle-click to open the href natively in a new tab
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+        return;
+      }
+
+      const tweetUser = slot.dataset.user || '';
+      const statusPath = slot.dataset.statusPath || '';
+
+      // Own post: open native /analytics page
+      if (isOwnPost(tweetUser)) {
+        return;
+      }
+
+      // Other users' posts: smooth SPA navigation to the post detail via X's native link
+      e.preventDefault();
+      const article = slot.closest('article[data-testid="tweet"]');
+      if (article && statusPath) {
+        const nativeLink =
+          article.querySelector(`a[href="${statusPath}"]`) ||
+          Array.from(article.querySelectorAll('a[href*="/status/"]')).find((a) =>
+            Boolean(a.querySelector('time'))
+          );
+        if (nativeLink) {
+          nativeLink.click();
+          return;
+        }
+      }
+      if (statusPath) {
+        window.location.assign(statusPath);
+      }
     });
 
     const iconWrap = document.createElement('div');
@@ -415,10 +478,12 @@
 
   function updateViewSlot(slot, info, count) {
     const exactFlag = settings.exactFormat ? '1' : '0';
+    const ownFlag = isOwnPost(info.user) ? '1' : '0';
     if (
       slot.dataset.tweetId === info.tweetId &&
       slot.dataset.count === String(count) &&
-      slot.dataset.exact === exactFlag
+      slot.dataset.exact === exactFlag &&
+      slot.dataset.own === ownFlag
     ) {
       return;
     }
@@ -427,14 +492,17 @@
     const fullLabel = formatLabel(count);
 
     slot.dataset.tweetId = info.tweetId;
+    slot.dataset.user = info.user;
+    slot.dataset.statusPath = info.statusPath;
     slot.dataset.count = String(count);
     slot.dataset.exact = exactFlag;
+    slot.dataset.own = ownFlag;
 
     const link = slot.querySelector('.xt-views-link');
     const countSpan = slot.querySelector('.xt-views-count');
 
     if (link) {
-      link.href = `${info.statusPath}/analytics`;
+      link.href = ownFlag === '1' ? `${info.statusPath}/analytics` : info.statusPath;
       link.title = fullLabel;
       link.setAttribute('aria-label', fullLabel);
     }
@@ -443,13 +511,52 @@
     }
   }
 
-  function syncSlotColor(slot, refBtn) {
+  function findReferenceTextNode(actionBar) {
+    const selectors = [
+      '[data-testid="reply"] [data-testid="app-text-transition-container"] span',
+      '[data-testid="retweet"] [data-testid="app-text-transition-container"] span',
+      '[data-testid="like"] [data-testid="app-text-transition-container"] span',
+      '[data-testid="unlike"] [data-testid="app-text-transition-container"] span',
+      '[data-testid="reply"] div[dir="ltr"]',
+    ];
+    for (let i = 0; i < selectors.length; i += 1) {
+      const el = actionBar.querySelector(selectors[i]);
+      if (el) return el;
+    }
+    return null;
+  }
+
+  function syncSlotStyle(slot, actionBar, refBtn) {
     if (!refBtn) return;
     try {
-      const target = refBtn.querySelector('svg') || refBtn;
-      const color = getComputedStyle(target).color;
+      const colorTarget = refBtn.querySelector('svg') || refBtn;
+      const color = getComputedStyle(colorTarget).color;
       if (color) {
         slot.style.setProperty('--xt-muted-color', color);
+      }
+
+      if (!cachedTypography) {
+        const textNode = findReferenceTextNode(actionBar);
+        if (textNode) {
+          const cs = getComputedStyle(textNode);
+          if (cs.fontFamily && cs.fontFamily.toLowerCase().includes('chirp')) {
+            cachedTypography = {
+              fontFamily: cs.fontFamily,
+              fontSize: cs.fontSize || '13px',
+              fontWeight: cs.fontWeight || '400',
+              lineHeight: cs.lineHeight || '16px',
+              letterSpacing: cs.letterSpacing || 'normal',
+            };
+          }
+        }
+      }
+
+      if (cachedTypography) {
+        slot.style.setProperty('--xt-font-family', cachedTypography.fontFamily);
+        slot.style.setProperty('--xt-font-size', cachedTypography.fontSize);
+        slot.style.setProperty('--xt-font-weight', cachedTypography.fontWeight);
+        slot.style.setProperty('--xt-line-height', cachedTypography.lineHeight);
+        slot.style.setProperty('--xt-letter-spacing', cachedTypography.letterSpacing);
       }
     } catch (_) {}
   }
@@ -495,7 +602,7 @@
 
     if (existingSlot) {
       updateViewSlot(existingSlot, info, count);
-      syncSlotColor(existingSlot, replyBtn || likeBtn);
+      syncSlotStyle(existingSlot, actionBar, replyBtn || likeBtn);
       return;
     }
 
@@ -504,7 +611,7 @@
     if (!likeSlot) return;
 
     const slot = createViewSlot(info, count);
-    syncSlotColor(slot, replyBtn || likeBtn);
+    syncSlotStyle(slot, actionBar, replyBtn || likeBtn);
     likeSlot.insertAdjacentElement('afterend', slot);
   }
 

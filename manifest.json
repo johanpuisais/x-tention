@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "X-tention — Compteur de vues",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Rétablit le nombre de vues des posts directement dans le flux X (Twitter) tout en conservant le bouton Grok.",
   "permissions": [
     "storage"

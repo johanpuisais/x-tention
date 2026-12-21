@@ -24,7 +24,8 @@ X a retiré l'affichage du compteur de vues sur les posts dans le flux principal
 - **Restauration native dans le flux** : fonctionne sur les onglets *Pour vous*, *Abonnements*, *Profils*, *Recherche*, *Signets* et *Réponses*.
 - **Bouton Grok conservé** : le compteur de vues s'insère juste après *J'aime*, en laissant Grok, Signet et Partager à leur place.
 - **Zéro requête API supplémentaire** : intercepte uniquement les réponses JSON déjà chargées par X (`XMLHttpRequest` & `fetch`) + fallback sur l'état interne React. Aucun risque de rate-limit.
-- **Intégration visuelle fidèle** : icône statistique native de X, halo bleu au survol, infobulle avec le nombre exact, lien vers `/analytics`, adaptation automatique aux thèmes **Clair**, **Bleu nuit** et **Noir**.
+- **Intégration visuelle fidèle** : police native de X (`TwitterChirp` synchronisée depuis la barre d'actions), icône statistique native, halo bleu au survol, infobulle avec le nombre exact, adaptation automatique aux thèmes **Clair**, **Bleu nuit** et **Noir**.
+- **Lien adaptatif intelligent** : ouvre `/analytics` sur vos propres posts, et ouvre directement le post en navigation fluide (sans rechargement) sur les posts des autres utilisateurs.
 - **Anti-doublon intelligent** : ne duplique pas le compteur sur la page détaillée d'un post où X affiche déjà les vues.
 - **Popup de contrôle** :
   - Activer / mettre en pause l'affichage en un clic (sans recharger la page).
@@ -37,7 +38,7 @@ X a retiré l'affichage du compteur de vues sur les posts dans le flux principal
 
 ### Méthode 1 — Depuis la Release *(recommandée)*
 
-1. Téléchargez **`x-tention-v1.0.0.zip`** depuis la page [Releases](https://github.com/johanpuisais/x-tention/releases/latest).
+1. Téléchargez la dernière archive **`x-tention-v*.zip`** depuis la page [Releases](https://github.com/johanpuisais/x-tention/releases/latest).
 2. Décompressez l'archive dans un dossier fixe de votre ordinateur (ex. `C:\Extensions\x-tention`).
 3. Ouvrez **`chrome://extensions/`** dans votre navigateur.
 4. Activez le **Mode développeur** (interrupteur en haut à droite).
